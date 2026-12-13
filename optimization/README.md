@@ -26,12 +26,7 @@ They are run in that order.
 
 ## Data
 
-One folder per class inside `data/`. Now: `no_gesture`, `open_hand`,
+One folder per class inside `data/`. Now: `open_hand`,
 `peace_sign` and `thumbs_up`, in 160×120 photos:
 300 of each gesture. The prefixes `s2_` and `s3_` mark photos copied from two
 other folders, which repeated names. The `s3_` ones are nearly identical to each other.
-
-## Before a commit
-
-This repository includes the photos, and `00_data` shows some of them in its outputs.
-Check new photos before committing them: the repository is public.
