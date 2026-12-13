@@ -1,0 +1,19 @@
+[project]
+name = "optimization"
+version = "0.1.0"
+description = "Notebooks to shrink the Arduino image classifier"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "tensorflow==2.21.0",
+    "tf-keras==2.21.0",
+    "tensorflow-model-optimization==0.8.1",
+    "numpy",
+    "matplotlib",
+    "pillow",
+    "jupyterlab",
+    "ipykernel",
+]
+
+[tool.uv]
+# Only install the dependencies; this folder is not a library
+package = false
