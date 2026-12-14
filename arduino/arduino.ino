@@ -1,9 +1,8 @@
 // arduino.ino -- Hand gesture CNN on the Arduino Nano 33 BLE Sense.
 //
 // Mode selection:
-//   #define USE_CAMERA 0  -> Loops through the built-in test dataset (test_dataset.h:
-//                            9 real photos, 3 per gesture) and prints accuracy.
 //   #define USE_CAMERA 1  -> Live classification using the OV7675 camera.
+//   #define USE_CAMERA 0  -> Runs the single-image self-test from model_data.h.
 //
 // RGB LED mapping:
 //   OPEN_HAND  = green
@@ -20,10 +19,6 @@
 #if USE_CAMERA
 #include "camera_capture.h"
 CameraCapture cam;
-#else
-#include "test_dataset.h"
-static int test_idx = 0;
-static int test_correct = 0;
 #endif
 
 static void setLed(int gesture) {
@@ -93,12 +88,10 @@ void setup() {
   }
   Serial.println("# Mode: LIVE CAMERA (OV7675)");
 #else
-  Serial.print("# Mode: TEST DATASET (");
-  Serial.print(TEST_DATASET_SIZE);
-  Serial.println(" stored images)");
+  Serial.println("# Mode: SELF-TEST (model_data.h)");
+  selfTest();
 #endif
 
-  selfTest();
   Serial.println("# ready!");
 }
 
@@ -131,51 +124,8 @@ void loop() {
   Serial.print("] ");
   Serial.print(dt);
   Serial.println(" ms");
-  delay(500);
+  delay(100);
 #else
-  const int8_t* img = kTestDatasetImages[test_idx];
-  const int true_lbl = kTestDatasetLabels[test_idx];
-
-  const unsigned long t0 = millis();
-  edge_cnn::forward_int8(img, logits);
-  const unsigned long dt = millis() - t0;
-
-  edge_cnn::softmax(logits, probs, MODEL_N_CLASSES);
-  const int best = edge_cnn::argmax(probs, MODEL_N_CLASSES);
-  const bool ok = (best == true_lbl);
-  if (ok) test_correct++;
-
-  setLed(best);
-  Serial.print("[");
-  Serial.print(test_idx + 1);
-  Serial.print("/");
-  Serial.print(TEST_DATASET_SIZE);
-  Serial.print("] true=");
-  Serial.print(kGestureNames[true_lbl]);
-  Serial.print(" | pred=");
-  Serial.print(kGestureNames[best]);
-  Serial.print(" (");
-  Serial.print(100.0f * probs[best], 0);
-  Serial.print("%) ");
-  Serial.print(ok ? "OK" : "WRONG");
-  Serial.print(" | ");
-  Serial.print(dt);
-  Serial.println(" ms");
-
-  test_idx++;
-  if (test_idx >= TEST_DATASET_SIZE) {
-    Serial.print("--- Dataset round done: ");
-    Serial.print(test_correct);
-    Serial.print("/");
-    Serial.print(TEST_DATASET_SIZE);
-    Serial.print(" (");
-    Serial.print(100.0f * test_correct / TEST_DATASET_SIZE, 1);
-    Serial.println("%) ---");
-    test_idx = 0;
-    test_correct = 0;
-    delay(2000);
-  } else {
-    delay(1000);
-  }
+  delay(2000);
 #endif
 }

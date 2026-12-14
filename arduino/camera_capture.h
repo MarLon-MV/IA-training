@@ -12,7 +12,7 @@
 class CameraCapture {
  public:
   bool begin() {
-    return Camera.begin(QQVGA, RGB565, 1);
+    return Camera.begin(QQVGA, RGB565, 5);
   }
 
   // Captures one frame and fills `dst` (size 96*96*3) with quantized int8 pixels.

@@ -10,7 +10,8 @@ An edge AI project that classifies the hand gestures `open_hand`, `peace_sign`, 
 | --- | --- |
 | `code.py` | Training, knowledge distillation, and node-pruning script — **executed in Edge Impulse (Expert Mode)** |
 | `data/` | Dataset of **900 samples** across the three hand gestures (80/20 train/validation split) |
-| `arduino/` | Arduino Nano 33 BLE Sense sketch (`arduino.ino`) and int8 CNN inference headers (`edge_cnn.h`, `model_data.h`, `camera_capture.h`, `test_dataset.h`) |
+| `test_images/` | **15 external test photos** (5 per gesture) used for offline evaluation |
+| `arduino/` | Arduino Nano 33 BLE Sense sketch (`arduino.ino`) and int8 CNN inference headers (`edge_cnn.h`, `model_data.h`, `camera_capture.h`) |
 
 ## Running Training in Edge Impulse (Expert Mode)
 
@@ -46,22 +47,24 @@ Comparison of all compression steps evaluated on the 900-sample dataset (Edge Im
 
 ### Live Camera Mode (`USE_CAMERA 1`)
 
+> **Prerequisite:** Install the **`Arduino_OV767X`** library via the Arduino IDE Library Manager before compiling with `USE_CAMERA 1` for the OV7675 camera.
+
 | Metric | Result | Limit / Notes |
 | --- | --- | --- |
-| **Program Storage (Flash)** | 143,704 bytes (14%) | Maximum: 983,040 bytes |
-| **Dynamic Memory (RAM / Global Variables)** | 145,936 bytes (55%) | Maximum: 262,144 bytes (116,208 bytes left for local variables) |
-| **Inference Latency** | `TBD ms` | *Update with measured on-device latency* |
+| **Program Storage (Flash)** | 126,888 bytes (12%) | Maximum: 983,040 bytes |
+| **Dynamic Memory (RAM / Global Variables)** | 186,568 bytes (71%) | Maximum: 262,144 bytes (75,576 bytes left for local variables) |
+| **Inference Latency** | ~2,175 ms | Measured range: `2,174–2,176 ms` on-device |
 
-### Offline Test Mode — 15 AI-Generated Images (`USE_CAMERA 0`)
+### Offline Test Mode — 15 Test Images (Previously Embedded)
 
-When live classification is disabled (`#define USE_CAMERA 0` in `arduino/arduino.ino`), the Arduino loops over **15 AI-generated test images (5 per gesture)** stored in `arduino/test_dataset.h`. Because these 15 images are embedded directly on the device to run the offline loop, the memory/storage footprint is much higher than in live camera mode.
+To benchmark accuracy directly on the microcontroller without a camera, the Arduino looped over **15 test images (5 per gesture)** embedded directly in flash memory (the standalone images are now kept in `test_images/`, and the embedded test header was removed from `arduino/` to keep the sketch lightweight). Because all 15 images were embedded on the device, the flash footprint was much higher than in live camera mode.
 
 | Metric | Result | Limit / Notes |
 | --- | --- | --- |
 | **Program Storage (Flash)** | 560,336 bytes (57%) | Maximum: 983,040 bytes |
 | **Dynamic Memory (RAM / Global Variables)** | 145,944 bytes (55%) | Maximum: 262,144 bytes (116,200 bytes left for local variables) |
-| **Inference Latency** | `TBD ms` | *Update with measured on-device latency* |
-| **Test Accuracy** | `TBD / 15 (TBD%)` | 5 AI-generated images per gesture |
+| **Inference Latency** | ~2,393 ms | Measured range: `2,392–2,394 ms` per image |
+| **Test Accuracy** | 15/15 (100.0%) | 5 AI-generated images per gesture |
 
 ## Group Members & Other Branches
 
