@@ -51,10 +51,22 @@ static void resizePhoto(ReadRow readRow, uint8_t *out) {
     static uint8_t narrow[PHOTO_HEIGHT][SIZE * 3]; // after shrinking the width
     uint8_t row[PHOTO_WIDTH * 3];
 
+    // The weights are the same for every photo, and computing them is slow on the board
+    // (it has no hardware for "double"), so they are computed only the first time
+    static Weights across[SIZE], down[SIZE];
+    static bool ready = false;
+    if (!ready) {
+        for (int i = 0; i < SIZE; i++) {
+            across[i] = weightsFor(i, PHOTO_WIDTH);
+            down[i] = weightsFor(i, PHOTO_HEIGHT);
+        }
+        ready = true;
+    }
+
     for (int y = 0; y < PHOTO_HEIGHT; y++) {
         readRow(y, row);
         for (int x = 0; x < SIZE; x++) {
-            Weights w = weightsFor(x, PHOTO_WIDTH);
+            const Weights &w = across[x];
             for (int c = 0; c < 3; c++) {
                 int32_t sum = 1 << 21;
                 for (int i = 0; i < w.count; i++) sum += row[(w.first + i) * 3 + c] * w.value[i];
@@ -64,7 +76,7 @@ static void resizePhoto(ReadRow readRow, uint8_t *out) {
     }
 
     for (int y = 0; y < SIZE; y++) {
-        Weights w = weightsFor(y, PHOTO_HEIGHT);
+        const Weights &w = down[y];
         for (int x = 0; x < SIZE * 3; x++) {
             int32_t sum = 1 << 21;
             for (int i = 0; i < w.count; i++) sum += narrow[w.first + i][x] * w.value[i];
