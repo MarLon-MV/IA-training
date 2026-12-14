@@ -18,6 +18,9 @@ secretos.*
 *.npz
 divisiones.csv
 raw_features.h
+board/src/common/model_data.h
+board/src/common/test_images.h
+board_photo.png
 
 # Models
 models/

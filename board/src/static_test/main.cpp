@@ -1,81 +1,64 @@
-// Test without camera: classifies an image stored in the program.
-// Adapted from the "static_buffer" example of the Edge Impulse library
-// (Copyright (c) 2022 EdgeImpulse Inc., Apache 2.0 license).
-
+// Test without camera: classifies three test photos stored in the program and
+// compares the board's numbers with the ones computed on the computer.
 #include <Arduino.h>
-#include <MarLon-project-1_inferencing.h>
+#include <Wire.h> // here so that PlatformIO adds it
+#include "classifier.h"
+#include "test_images.h"
 
-// Data of ONE image: one number per pixel (96 x 96 = 9216 numbers).
-// To use a real image, create the file "raw_features.h" in this folder
-// and paste into it only the "Raw features" from Edge Impulse (see README.md).
-#if __has_include("raw_features.h")
-static const float features[] = {
-#include "raw_features.h"
-};
-static const bool placeholderData = false;
+static int current = 0; // photo being classified
 
-static_assert(sizeof(features) / sizeof(features[0]) == EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE,
-              "raw_features.h does not have the number of values the model expects");
-#else
-// Filled with zeros (black image). Useful to compile and to check that
-// inference runs, but NOT to measure accuracy.
-// It has the right size so the compiler includes the whole model.
-static const float features[EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE] = {0};
-static const bool placeholderData = true;
-#endif
-
-// The library calls this function to ask for a piece of the image
-int readData(size_t offset, size_t length, float *out_ptr) {
-    memcpy(out_ptr, features + offset, length * sizeof(float));
-    return 0;
-}
-
-// Returns the approximate size (in bytes) of the largest free RAM block.
-// Tries to allocate smaller and smaller blocks until one fits.
-size_t largestFreeBlock() {
-    for (size_t bytes = 256 * 1024; bytes >= 1024; bytes -= 1024) {
-        // "volatile" stops the compiler from removing the test allocation
-        void *volatile block = malloc(bytes);
-        if (block != NULL) {
-            free(block);
-            return bytes;
-        }
-    }
-    return 0;
+static void readRow(int y, uint8_t *rgb) {
+    memcpy(rgb, TEST_IMAGES[current] + y * PHOTO_WIDTH * 3, PHOTO_WIDTH * 3);
 }
 
 void setup() {
     Serial.begin(115200);
     while (!Serial); // waits until you open the serial monitor
     Serial.println("Inference test without camera");
+    if (!setupModel()) {
+        Serial.println("ERROR: the model does not fit in the arena");
+        while (true);
+    }
+    Serial.print("Arena used: ");
+    Serial.print(interpreter->arena_used_bytes());
+    Serial.println(" bytes");
 }
 
 void loop() {
-    if (placeholderData) {
-        ei_printf("\nWARNING: placeholder data. The predictions are meaningless.\n");
+    Serial.println();
+    Serial.print("Largest free block: ");
+    Serial.print(largestFreeBlock());
+    Serial.println(" bytes");
+
+    for (current = 0; current < TEST_COUNT; current++) {
+        unsigned long start = micros();
+        prepareInput(readRow);
+        unsigned long prepared = micros();
+        if (!runModel()) {
+            Serial.println("ERROR: the model failed");
+            return;
+        }
+        unsigned long done = micros();
+
+        Serial.print("\nPhoto ");
+        Serial.print(TEST_NAMES[current]);
+        Serial.print(" (true: ");
+        Serial.print(CLASS_NAMES[TEST_LABELS[current]]);
+        Serial.println(")");
+        printPrediction();
+
+        // Largest difference with the computer, in int8 steps
+        int difference = 0;
+        for (int i = 0; i < CLASS_COUNT; i++) {
+            difference = max(difference, abs(interpreter->output(0)->data.int8[i] - TEST_EXPECTED[current][i]));
+        }
+        Serial.print("Difference with the computer: ");
+        Serial.println(difference);
+        Serial.print("Time: image ");
+        Serial.print((prepared - start) / 1000.0, 1);
+        Serial.print(" ms, model ");
+        Serial.print((done - prepared) / 1000.0, 1);
+        Serial.println(" ms");
     }
-    ei_printf("Largest free block before: %u bytes\n", (unsigned)largestFreeBlock());
-
-    // Tell the library how much data there is and how to ask for it
-    signal_t signal;
-    signal.total_length = EI_CLASSIFIER_DSP_INPUT_FRAME_SIZE;
-    signal.get_data = &readData;
-
-    // Runs the image processing and the neural network
-    ei_impulse_result_t result = {0};
-    EI_IMPULSE_ERROR error = run_classifier(&signal, &result, false);
-    if (error != EI_IMPULSE_OK) {
-        ei_printf("ERROR: run_classifier failed (%d)\n", error);
-        delay(5000);
-        return;
-    }
-
-    ei_printf("Time: image %d ms, classifier %d ms\n",
-              result.timing.dsp, result.timing.classification);
-    for (uint16_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
-        ei_printf("  %s: %.5f\n", ei_classifier_inferencing_categories[i],
-                  result.classification[i].value);
-    }
-
-    delay(5000);
+    delay(10000);
 }
