@@ -12,6 +12,7 @@ dependencies = [
     "pillow",
     "jupyterlab",
     "ipykernel",
+    "pyserial>=3.5",
 ]
 
 [tool.uv]
