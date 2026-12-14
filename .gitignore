@@ -10,7 +10,7 @@ secretos.*
 .pio/
 .vscode/
 
-# Exported Edge Impulse library (contains the model) and downloaded ZIPs
+# Exported libraries (contain the model) and downloaded ZIPs
 **/lib/*_inferencing/
 *.zip
 

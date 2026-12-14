@@ -1,7 +1,7 @@
 // Camera reader for the OV7675, taken from the "nano_ble33_sense_camera" example of the
 // Edge Impulse library (Copyright (c) 2022 EdgeImpulse Inc., Apache License 2.0).
 // The photos used for training were taken with it. It reads the whole sensor and shrinks
-// it to 160x120 in RGB565. Changes: the Edge Impulse functions were replaced by
+// it to 160x120 in RGB565. Changes: the library functions were replaced by
 // standard ones and only the parts needed here were kept.
 #pragma once
 #include <Arduino.h>
@@ -214,7 +214,6 @@ int OV7675::begin(int resolution, int format, int fps)
 
 int OV7675::allocate_scratch_buffs()
 {
-    //ei_printf("allocating buffers..\r\n");
     buf_rows = height / resize_row_sz * resize_height;
     buf_size = bytes_per_row * buf_rows;
 
@@ -225,17 +224,14 @@ int OV7675::allocate_scratch_buffs()
     }
     raw_buf = (uint8_t *)DWORD_ALIGN_PTR((uintptr_t)buf_mem);
 
-    //ei_printf("allocating buffers OK\r\n");
     return 0;
 }
 
 int OV7675::deallocate_scratch_buffs()
 {
-    //ei_printf("deallocating buffers...\r\n");
     free(buf_mem);
     buf_mem = NULL;
 
-    //ei_printf("deallocating buffers OK\r\n");
     return 0;
 }
 

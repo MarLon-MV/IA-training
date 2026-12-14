@@ -13,7 +13,7 @@ Lite Micro. To use its buttons in VS Code, open this folder (`board/`).
 | `src/common/classifier.h` | Runs the model |
 | `src/static_test/main.cpp` | Classifies three stored test photos, without camera |
 | `src/camera/main.cpp` | Takes photos with the OV7675 and classifies them |
-| `src/camera/ov7675.h` | Camera reader taken from the Edge Impulse example |
+| `src/camera/ov7675.h` | Camera reader taken from a third-party example (see its header) |
 | `view_photo.py` | Saves on the computer the photo the board is seeing |
 
 ## 1. Export the model
