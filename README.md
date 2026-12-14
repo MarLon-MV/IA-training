@@ -70,6 +70,6 @@ To benchmark accuracy directly on the microcontroller without a camera, the Ardu
 
 The experiments and results from the other group members are available in separate Git branches:
 
-- **Group Member 1:** [Branch link](LINK_TO_BRANCH_1)
-- **Group Member 2:** [Branch link](LINK_TO_BRANCH_2)
-- **Group Member 3:** [Branch link](LINK_TO_BRANCH_3)
+- **Robbe:** [robbe branch](https://github.com/MarLon-MV/IA-training/tree/robbe)
+- **Brandon:** [Brandon branch](https://github.com/MarLon-MV/IA-training/tree/Brandon)
+- **Main:** [main branch](https://github.com/MarLon-MV/IA-training/tree/main)
