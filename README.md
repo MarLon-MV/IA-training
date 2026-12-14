@@ -9,6 +9,7 @@ An edge AI project that classifies the hand gestures `open_hand`, `peace_sign`, 
 | File / Folder | Purpose |
 | --- | --- |
 | `code.py` | Training, knowledge distillation, and node-pruning script — **executed in Edge Impulse (Expert Mode)** |
+| `data/` | Dataset of **900 samples** across the three hand gestures (80/20 train/validation split) |
 | `arduino/` | Arduino Nano 33 BLE Sense sketch (`arduino.ino`) and int8 CNN inference headers (`edge_cnn.h`, `model_data.h`, `camera_capture.h`, `test_dataset.h`) |
 
 ## Running Training in Edge Impulse (Expert Mode)
@@ -19,13 +20,48 @@ All training code in `code.py` relies on Edge Impulse's built-in dataset variabl
 2. Click the three-dots menu (`⋮`) in the top-right corner of the training view and select **Switch to Keras (expert) mode**.
 3. Replace the editor contents with `code.py` and click **Start training**.
 
+## Dataset & Hyperparameters
+
+The models were trained and evaluated on **900 samples** (located in `data/`) using an **80/20 train/validation split** (20% validation set) on **GPU**:
+
+- **Epochs:** `70`
+- **Learning rate:** `0.0003` (Adam optimizer)
+- **Batch size:** `64`
+- **Knowledge Distillation:** Teacher model (32 → 64 Conv2D filters with BatchNormalization and EarlyStopping, patience `10`) distilling into a 50% node-pruned student model (8 → 16 Conv2D filters) with **temperature `T = 2`** and **loss weight `α = 0.5`**
+
+## Optimization Results (Edge Impulse Benchmarks)
+
+Comparison of all compression steps evaluated on the 900-sample dataset (Edge Impulse hardware estimates for the Arduino Nano 33 BLE Sense):
+
+| Model | Precision | Accuracy | Peak RAM | Flash | Latency | Fits? |
+| --- | --- | --- | --- | --- | --- | --- |
+| Base model | float32 | 97.2% | 721.6 KB | 257.4 KB | 10.8 s | ✗ |
+| KD (distilled student) | float32 | 97.2% | 721.7 KB | 257.4 KB | 8.8 s | ✗ |
+| KD + edge pruning (50%) | float32 | 92.4% | 721.7 KB | 257.4 KB | 16.2 s | ✗ |
+| KD + node pruning (50%) | float32 | 97.2% | 397.7 KB | 134.9 KB | 9.0 s | ✗ |
+| **KD + node pruning + int8** | **int8** | **97.2%** | **101.4 KB** | **57.3 KB** | **0.52 s** | **✓** |
+| **Final vs. base** | — | **0.0%** | **−86%** | **−78%** | **~21× faster** | — |
+
 ## On-Device Results (Arduino Nano 33 BLE Sense)
+
+### Live Camera Mode (`USE_CAMERA 1`)
 
 | Metric | Result | Limit / Notes |
 | --- | --- | --- |
 | **Program Storage (Flash)** | 143,704 bytes (14%) | Maximum: 983,040 bytes |
 | **Dynamic Memory (RAM / Global Variables)** | 145,936 bytes (55%) | Maximum: 262,144 bytes (116,208 bytes left for local variables) |
 | **Inference Latency** | `TBD ms` | *Update with measured on-device latency* |
+
+### Offline Test Mode — 15 AI-Generated Images (`USE_CAMERA 0`)
+
+When live classification is disabled (`#define USE_CAMERA 0` in `arduino/arduino.ino`), the Arduino loops over **15 AI-generated test images (5 per gesture)** stored in `arduino/test_dataset.h`. Because these 15 images are embedded directly on the device to run the offline loop, the memory/storage footprint is much higher than in live camera mode.
+
+| Metric | Result | Limit / Notes |
+| --- | --- | --- |
+| **Program Storage (Flash)** | 560,336 bytes (57%) | Maximum: 983,040 bytes |
+| **Dynamic Memory (RAM / Global Variables)** | 145,944 bytes (55%) | Maximum: 262,144 bytes (116,200 bytes left for local variables) |
+| **Inference Latency** | `TBD ms` | *Update with measured on-device latency* |
+| **Test Accuracy** | `TBD / 15 (TBD%)` | 5 AI-generated images per gesture |
 
 ## Group Members & Other Branches
 
