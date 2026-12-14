@@ -55,16 +55,16 @@ Comparison of all compression steps evaluated on the 900-sample dataset (Edge Im
 | **Dynamic Memory (RAM / Global Variables)** | 186,568 bytes (71%) | Maximum: 262,144 bytes (75,576 bytes left for local variables) |
 | **Inference Latency** | ~2,175 ms | Measured range: `2,174–2,176 ms` on-device |
 
-### Offline Test Mode — 15 Test Images (Previously Embedded)
+### Offline Test Mode — 15 External Test Images (`USE_CAMERA 0`)
 
-To benchmark accuracy directly on the microcontroller without a camera, the Arduino looped over **15 test images (5 per gesture)** embedded directly in flash memory (the standalone images are now kept in `test_images/`, and the embedded test header was removed from `arduino/` to keep the sketch lightweight). Because all 15 images were embedded on the device, the flash footprint was much higher than in live camera mode.
+When live classification is disabled (`#define USE_CAMERA 0` in `arduino/arduino.ino`), the Arduino loops in **random order** over **15 completely unseen external test images (5 per gesture)** from `test_images/` (embedded in flash via `arduino/test_dataset.h`). Because all 15 images are stored on the device, the flash footprint is much higher than in live camera mode.
 
 | Metric | Result | Limit / Notes |
 | --- | --- | --- |
 | **Program Storage (Flash)** | 560,336 bytes (57%) | Maximum: 983,040 bytes |
 | **Dynamic Memory (RAM / Global Variables)** | 145,944 bytes (55%) | Maximum: 262,144 bytes (116,200 bytes left for local variables) |
 | **Inference Latency** | ~2,393 ms | Measured range: `2,392–2,394 ms` per image |
-| **Test Accuracy** | 15/15 (100.0%) | 5 AI-generated images per gesture |
+| **Test Accuracy (`test_images/`)** | **10/15 (66.7%)** | `open_hand`: 5/5, `peace_sign`: 4/5, `thumbs_up`: 1/5 (out-of-distribution external photos; `thumbs_up` is sensitive to unseen angles/backgrounds without data augmentation) |
 
 ## Group Members & Other Branches
 

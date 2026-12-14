@@ -2,7 +2,8 @@
 //
 // Mode selection:
 //   #define USE_CAMERA 1  -> Live classification using the OV7675 camera.
-//   #define USE_CAMERA 0  -> Runs the single-image self-test from model_data.h.
+//   #define USE_CAMERA 0  -> Loops through the 15 test images (test_dataset.h,
+//                            generated from test_images/) in random order.
 //
 // RGB LED mapping:
 //   OPEN_HAND  = green
@@ -19,6 +20,23 @@
 #if USE_CAMERA
 #include "camera_capture.h"
 CameraCapture cam;
+#else
+#include "test_dataset.h"
+static int test_order[TEST_DATASET_SIZE];
+static int test_pos = 0;
+static int test_correct = 0;
+
+static void shuffleTestOrder() {
+  for (int i = 0; i < TEST_DATASET_SIZE; ++i) {
+    test_order[i] = i;
+  }
+  for (int i = TEST_DATASET_SIZE - 1; i > 0; --i) {
+    int j = random(i + 1);
+    int tmp = test_order[i];
+    test_order[i] = test_order[j];
+    test_order[j] = tmp;
+  }
+}
 #endif
 
 static void setLed(int gesture) {
@@ -88,8 +106,11 @@ void setup() {
   }
   Serial.println("# Mode: LIVE CAMERA (OV7675)");
 #else
-  Serial.println("# Mode: SELF-TEST (model_data.h)");
-  selfTest();
+  randomSeed(analogRead(A0) ^ micros());
+  shuffleTestOrder();
+  Serial.print("# Mode: TEST IMAGES RANDOM ORDER (");
+  Serial.print(TEST_DATASET_SIZE);
+  Serial.println(" images)");
 #endif
 
   Serial.println("# ready!");
@@ -126,6 +147,53 @@ void loop() {
   Serial.println(" ms");
   delay(100);
 #else
-  delay(2000);
+  const int idx = test_order[test_pos];
+  const int8_t* img = kTestDatasetImages[idx];
+  const int true_lbl = kTestDatasetLabels[idx];
+
+  const unsigned long t0 = millis();
+  edge_cnn::forward_int8(img, logits);
+  const unsigned long dt = millis() - t0;
+
+  edge_cnn::softmax(logits, probs, MODEL_N_CLASSES);
+  const int best = edge_cnn::argmax(probs, MODEL_N_CLASSES);
+  const bool ok = (best == true_lbl);
+  if (ok) test_correct++;
+
+  setLed(best);
+  Serial.print("[");
+  Serial.print(test_pos + 1);
+  Serial.print("/");
+  Serial.print(TEST_DATASET_SIZE);
+  Serial.print("] ");
+  Serial.print(kTestDatasetNames[idx]);
+  Serial.print(" | true=");
+  Serial.print(kGestureNames[true_lbl]);
+  Serial.print(" | pred=");
+  Serial.print(kGestureNames[best]);
+  Serial.print(" (");
+  Serial.print(100.0f * probs[best], 0);
+  Serial.print("%) ");
+  Serial.print(ok ? "OK" : "WRONG");
+  Serial.print(" | ");
+  Serial.print(dt);
+  Serial.println(" ms");
+
+  test_pos++;
+  if (test_pos >= TEST_DATASET_SIZE) {
+    Serial.print("--- Round done: ");
+    Serial.print(test_correct);
+    Serial.print("/");
+    Serial.print(TEST_DATASET_SIZE);
+    Serial.print(" (");
+    Serial.print(100.0f * test_correct / TEST_DATASET_SIZE, 1);
+    Serial.println("%) ---");
+    test_pos = 0;
+    test_correct = 0;
+    shuffleTestOrder();
+    delay(2000);
+  } else {
+    delay(1000);
+  }
 #endif
 }
